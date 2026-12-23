@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+
+# App data / runtime files
+uploads/
+qdrant_data/
+
+# Next.js / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
