@@ -1,6 +1,6 @@
 import ollama
 
-MODEL = "llama3.2:3b"
+MODEL = "llama3.2:1b"
 
 def chat(question: str, context: str, history: str):
     prompt = f"""

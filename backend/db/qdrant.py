@@ -1,10 +1,12 @@
+import os
 import uuid
 
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import FieldCondition, MatchValue
 from qdrant_client.models import Distance, Filter, PointStruct, VectorParams
 
-client = QdrantClient(path="./qdrant_data")
+QDRANT_URL = os.getenv("QDRANT_URL")
+client = QdrantClient(url=QDRANT_URL) if QDRANT_URL else QdrantClient(path="./qdrant_data")
 
 COLLECTION_NAME = "document"
 
