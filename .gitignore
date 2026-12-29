@@ -1,10 +1,10 @@
-# Python
-.venv/
-__pycache__/
+# Python / Backend
+backend/.venv/
+**/__pycache__/
 *.py[cod]
 *.egg-info/
 
-# Environment variables
+# Environment variables (matches root, backend/, and frontend/)
 .env
 .env.local
 .env.*.local
@@ -14,8 +14,8 @@ __pycache__/
 .vscode/
 
 # App data / runtime files
-uploads/
-qdrant_data/
+backend/uploads/
+backend/qdrant_data/
 
 # Next.js / Frontend
 frontend/node_modules/
