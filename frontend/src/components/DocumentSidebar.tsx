@@ -11,7 +11,13 @@ import {
   Loader2,
   Database,
 } from "lucide-react";
-import { DocumentItem, uploadPdf, deleteDocument } from "@/lib/api";
+import {
+  DocumentItem,
+  UploadProgress,
+  uploadPdf,
+  deleteDocument,
+  subscribeUploadStatus,
+} from "@/lib/api";
 
 interface DocumentSidebarProps {
   documents: DocumentItem[];
@@ -29,6 +35,7 @@ export default function DocumentSidebar({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<{
     type: "success" | "error";
@@ -43,14 +50,28 @@ export default function DocumentSidebar({
 
     setIsUploading(true);
     setStatusMsg(null);
+    setUploadProgress({ stage: "queued", progress: 10, message: "Uploading PDF..." });
     try {
       const res = await uploadPdf(file);
-      setStatusMsg({
-        type: "success",
-        text: `Accepted "${res.filename}" — indexing in background. Refresh shortly.`,
-      });
-      await onRefreshDocs();
+      subscribeUploadStatus(
+        res.document_id,
+        async (progress) => {
+          setUploadProgress(progress);
+          if (progress.stage === "done") {
+            setStatusMsg({ type: "success", text: progress.message });
+            setUploadProgress(null);
+            await onRefreshDocs();
+          } else if (progress.stage === "error") {
+            setStatusMsg({ type: "error", text: progress.message });
+            setUploadProgress(null);
+          }
+        },
+        () => {
+          setUploadProgress(null);
+        }
+      );
     } catch (err) {
+      setUploadProgress(null);
       setStatusMsg({
         type: "error",
         text: err instanceof Error ? err.message : "Upload failed",
@@ -183,6 +204,24 @@ export default function DocumentSidebar({
           </div>
         </div>
       </div>
+
+      {/* Minimal Horizontal Upload Progress Bar */}
+      {uploadProgress && (
+        <div className="space-y-1.5 px-1">
+          <div className="flex items-center justify-between text-[11px] text-zinc-400">
+            <span className="truncate">{uploadProgress.message}</span>
+            <span className="font-mono text-cyan-400 shrink-0 ml-2">
+              {uploadProgress.progress}%
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-zinc-800/90 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-purple-500 transition-all duration-300"
+              style={{ width: `${uploadProgress.progress}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Status Banner */}
       {statusMsg && (

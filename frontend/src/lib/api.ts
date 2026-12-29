@@ -17,6 +17,12 @@ export interface UploadResponse {
   filename: string;
 }
 
+export interface UploadProgress {
+  stage: "queued" | "chunking" | "embedding" | "indexing" | "done" | "error";
+  progress: number;
+  message: string;
+}
+
 export interface SourceItem {
   text: string;
 }
@@ -168,4 +174,33 @@ export async function getSessionHistory(sessionId: string): Promise<HistoryMessa
     throw new Error(`Failed to load session history (${res.status})`);
   }
   return res.json();
+}
+
+export function subscribeUploadStatus(
+  documentId: string,
+  onUpdate: (progress: UploadProgress) => void,
+  onError?: () => void
+): () => void {
+  const es = new EventSource(
+    `${API_BASE_URL}/upload/status/${encodeURIComponent(documentId)}`
+  );
+
+  es.onmessage = (event) => {
+    try {
+      const data: UploadProgress = JSON.parse(event.data);
+      onUpdate(data);
+      if (data.stage === "done" || data.stage === "error") {
+        es.close();
+      }
+    } catch {
+      // Ignore malformed event
+    }
+  };
+
+  es.onerror = () => {
+    es.close();
+    if (onError) onError();
+  };
+
+  return () => es.close();
 }
